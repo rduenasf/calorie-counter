@@ -4,7 +4,7 @@ A small calorie tracker you can install on Android as a PWA.
 
 - **Daily log**: one entry per day, with day-by-day navigation and an optional daily goal.
 - **Calculator**: add food with a built-in calculator (+ − × ÷ and parentheses), e.g. `250×2+80÷4`.
-- **Ask AI**: describe the food (with its weight if you know it), add a photo if you like (take one with the camera or choose from the gallery), and Gemini (`gemini-3.8-flash`, falling back to `gemini-3.6-flash` if it doesn't answer) estimates the calories. You can adjust the result before it goes into the log.
+- **Ask AI**: describe the food (with its weight if you know it), add a photo if you like (take one with the camera or choose from the gallery), and an AI model estimates the calories. It tries free vision models on OpenRouter first (`nvidia/nemotron-3.5-super-vl:free`, then `google/gemma-4-31b-it:free`), then Gemini as the backup (`gemini-3.8-flash`, then `gemini-3.6-flash`) when OpenRouter is busy, out of free requests, or has no key. You can adjust the result before it goes into the log.
 - **Weekly bank**: tap the Week pill to see the week against goal × 7. Select a day there and mark it as invalid to leave it out, so one invalid day makes the budget goal × 6 and its calories stop counting.
 - Everything is stored on the device (IndexedDB). Use **Settings → Export backup** to save a JSON copy.
 - **Sync (optional)**: sign in with Google in Settings to keep the log, invalid days and photo thumbnails the same on all your devices (Firebase). It still works offline and catches up later. See [Sync setup](#sync-setup).
@@ -33,7 +33,7 @@ Then on the phone, open the URL in Chrome → menu → **Install app** (or **Add
 
 ## API key
 
-The AI feature calls the Gemini API directly from the browser with your own Google AI Studio key (Settings → Gemini API key). The key stays in that browser's local storage and is only sent to `generativelanguage.googleapis.com`. This is fine for a personal app on your own phone; don't ship it as a multi-user app this way, because anyone using it would have to hand over their key. For that you'd add a small backend that holds the key.
+The AI feature calls OpenRouter and the Gemini API directly from the browser with your own keys (Settings → OpenRouter API key, from openrouter.ai/keys; Settings → Gemini API key, from Google AI Studio). Either key is enough on its own. The keys stay in that browser's local storage and are only sent to `openrouter.ai` and `generativelanguage.googleapis.com`. OpenRouter's free models allow about 50 requests a day (1,000 after a one-time $10 credit purchase), and some free providers may use prompts for training, so check your OpenRouter privacy settings. This is fine for a personal app on your own phone; don't ship it as a multi-user app this way, because anyone using it would have to hand over their key. For that you'd add a small backend that holds the key.
 
 ## Sync setup
 
@@ -60,6 +60,6 @@ Signing out keeps the log on the device, and changes made while signed out are p
 - `src/sync.js`, `src/outbox.js`, `src/firebase-config.js`: Firebase sync (loaded only when configured)
 - `firestore.rules`: Firestore security rules for sync
 - `src/calc.js`: safe calculator expression evaluator
-- `src/ai.js`: Gemini call (vision + JSON output)
+- `src/ai.js`: OpenRouter and Gemini calls (vision + JSON output), in fallback order
 - `public/sw.js`, `public/manifest.webmanifest`: PWA support
 - `scripts/make-icons.js`: regenerates the app icons (`npm run icons`)

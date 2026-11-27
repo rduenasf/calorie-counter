@@ -160,9 +160,12 @@
           <h2>Settings</h2>
           <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
         </div>
-        <label class="lbl" for="set-key">Gemini API key</label>
+        <label class="lbl" for="set-or-key">OpenRouter API key</label>
+        <input id="set-or-key" class="field" type="password" placeholder="sk-or-…" autocomplete="off" />
+        <p class="hint">Tried first, using free models. Stored only on this device and sent only to OpenRouter (openrouter.ai).</p>
+        <label class="lbl" for="set-key">Gemini API key (backup)</label>
         <input id="set-key" class="field" type="password" placeholder="AIza…" autocomplete="off" />
-        <p class="hint">Stored only on this device and sent only to Google (generativelanguage.googleapis.com).</p>
+        <p class="hint">Used when OpenRouter is busy or not set up. Stored only on this device and sent only to Google (generativelanguage.googleapis.com).</p>
         <label class="lbl" for="set-goal">Daily goal (kcal, optional)</label>
         <input id="set-goal" class="field" type="number" inputmode="numeric" min="0" placeholder="e.g. 2000" />
         <button type="submit" class="btn primary wide">Save</button>

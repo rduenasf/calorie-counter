@@ -7,6 +7,8 @@ import { recordChange } from "./outbox.js";
 const $ = (id) => document.getElementById(id);
 
 const settings = {
+  get openrouterKey() { return localStorage.getItem("openrouterKey") ?? ""; },
+  set openrouterKey(v) { localStorage.setItem("openrouterKey", v); },
   get apiKey() { return localStorage.getItem("geminiKey") ?? ""; },
   set apiKey(v) { localStorage.setItem("geminiKey", v); localStorage.removeItem("apiKey"); },
   get goal() { return Number(localStorage.getItem("goal")) || 0; },
@@ -468,10 +470,13 @@ function aiError(msg) {
   $("ai-error").hidden = false;
 }
 
+const NO_KEY = "Add an OpenRouter or Gemini API key in Settings first.";
+const hasAiKey = () => Boolean(settings.openrouterKey || settings.apiKey);
+
 $("open-ai").onclick = () => {
   resetAi();
   $("ai-sheet").showModal();
-  if (!settings.apiKey) aiError("Add your Gemini API key in Settings first.");
+  if (!hasAiKey()) aiError(NO_KEY);
 };
 
 // Two inputs: "ai-camera" opens the camera directly (capture attribute), "ai-photo" opens the gallery.
@@ -491,7 +496,7 @@ $("ai-photo").onchange = onPhotoPicked;
 
 $("ai-go").onclick = async () => {
   const description = $("ai-desc").value.trim();
-  if (!settings.apiKey) return aiError("Add your Gemini API key in Settings first.");
+  if (!hasAiKey()) return aiError(NO_KEY);
   if (!description && !aiPhoto) return aiError("Add a description or a photo.");
 
   const btn = $("ai-go");
@@ -505,7 +510,7 @@ $("ai-go").onclick = async () => {
   }, 1000);
   try {
     const imageBase64 = aiPhoto ? (await prepareImage(aiPhoto)).base64 : null;
-    const result = await estimateCalories({ apiKey: settings.apiKey, description, imageBase64 });
+    const result = await estimateCalories({ openrouterKey: settings.openrouterKey, geminiKey: settings.apiKey, description, imageBase64 });
     $("ai-name").value = result.name;
     $("ai-kcal").value = result.kcal;
     $("ai-protein").value = result.protein ?? "";
@@ -549,6 +554,7 @@ $("ai-form").onsubmit = async (e) => {
 // ---------- settings ----------
 
 $("open-settings").onclick = () => {
+  $("set-or-key").value = settings.openrouterKey;
   $("set-key").value = settings.apiKey;
   $("set-goal").value = settings.goal || "";
   $("settings-sheet").showModal();
@@ -556,6 +562,7 @@ $("open-settings").onclick = () => {
 
 $("settings-form").onsubmit = (e) => {
   e.preventDefault();
+  settings.openrouterKey = $("set-or-key").value.trim();
   settings.apiKey = $("set-key").value.trim();
   settings.goal = Math.max(0, Math.round(Number($("set-goal").value) || 0));
   $("settings-sheet").close();
