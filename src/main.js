@@ -559,13 +559,14 @@ $("ai-form").onsubmit = async (e) => {
 
 const KCAL_PER_KG = 7700; // energy in 1 kg of body fat (approx.)
 
-// The period's first and last day: presets end today; custom uses the two date fields.
+// The period's first and last day: presets end yesterday, since today is usually only
+// partly logged and would pull the average down; custom uses the two date fields.
 function statsRange() {
-  const today = toKey(new Date());
+  const yesterday = shiftKey(toKey(new Date()), -1);
   const days = settings.statsDays;
-  if (days !== "custom") return [shiftKey(today, -(Number(days) - 1)), today];
-  const from = $("stats-from").value || today;
-  const to = $("stats-to").value || today;
+  if (days !== "custom") return [shiftKey(yesterday, -(Number(days) - 1)), yesterday];
+  const from = $("stats-from").value || yesterday;
+  const to = $("stats-to").value || yesterday;
   return from <= to ? [from, to] : [to, from];
 }
 
@@ -609,8 +610,9 @@ async function renderStats() {
 
 $("open-stats").onclick = () => {
   $("stats-bmr").value = settings.bmr || "";
-  if (!$("stats-from").value) $("stats-from").value = shiftKey(toKey(new Date()), -29);
-  if (!$("stats-to").value) $("stats-to").value = toKey(new Date());
+  const yesterday = shiftKey(toKey(new Date()), -1);
+  if (!$("stats-from").value) $("stats-from").value = shiftKey(yesterday, -29);
+  if (!$("stats-to").value) $("stats-to").value = yesterday;
   renderStats();
   $("stats-sheet").showModal();
 };
