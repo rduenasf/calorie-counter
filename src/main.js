@@ -13,6 +13,10 @@ const settings = {
   set apiKey(v) { localStorage.setItem("geminiKey", v); localStorage.removeItem("apiKey"); },
   get goal() { return Number(localStorage.getItem("goal")) || 0; },
   set goal(v) { localStorage.setItem("goal", String(v || "")); },
+  get bmr() { return Number(localStorage.getItem("bmr")) || 0; },
+  set bmr(v) { localStorage.setItem("bmr", String(v || "")); },
+  get statsDays() { return localStorage.getItem("statsDays") ?? "7"; },
+  set statsDays(v) { localStorage.setItem("statsDays", v); },
 };
 
 // ---------- dates ----------
@@ -549,6 +553,76 @@ $("ai-form").onsubmit = async (e) => {
   });
   $("ai-sheet").close();
   render();
+};
+
+// ---------- averages ----------
+
+const KCAL_PER_KG = 7700; // energy in 1 kg of body fat (approx.)
+
+// The period's first and last day: presets end today; custom uses the two date fields.
+function statsRange() {
+  const today = toKey(new Date());
+  const days = settings.statsDays;
+  if (days !== "custom") return [shiftKey(today, -(Number(days) - 1)), today];
+  const from = $("stats-from").value || today;
+  const to = $("stats-to").value || today;
+  return from <= to ? [from, to] : [to, from];
+}
+
+const fmtKg = (kg) => (Math.abs(kg) < 0.05 ? "0" : Math.abs(kg).toFixed(1));
+
+async function renderStats() {
+  const mode = settings.statsDays;
+  for (const c of $("stats-period").children) c.classList.toggle("active", c.dataset.days === mode);
+  $("stats-custom").hidden = mode !== "custom";
+
+  const [from, to] = statsRange();
+  const span = Math.round((fromKey(to) - fromKey(from)) / 864e5) + 1;
+  // Only days with something logged and not marked invalid count: an empty day is missing data, not 0 kcal.
+  const counted = (await allDays()).filter((d) => d.date >= from && d.date <= to && !d.invalid && d.entries.length);
+  const total = counted.reduce((sum, d) => sum + dayTotal(d), 0);
+  const n = counted.length;
+  const daily = n ? total / n : 0;
+
+  const short = (k) => fromKey(k).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  $("stats-range").textContent = `${short(from)} – ${short(to)} · ${n} of ${span} day${span === 1 ? "" : "s"} counted`;
+  $("stats-daily").innerHTML = n ? `${fmt(daily)} <small>kcal</small>` : "–";
+  $("stats-weekly").innerHTML = n ? `${fmt(daily * 7)} <small>kcal</small>` : "–";
+
+  const bmr = settings.bmr;
+  $("stats-loss").hidden = !(bmr && n);
+  let note = "";
+  if (!n) note = "No logged days in this period.";
+  else if (!bmr) note = "Enter your BMR to see the expected weight change.";
+  else {
+    const perDay = bmr - daily; // positive = deficit = loss
+    const word = (v) => (v >= 0 ? "loss" : "gain");
+    $("stats-week-lbl").textContent = `Expected ${word(perDay)} per week`;
+    $("stats-per-week").innerHTML = `${fmtKg((perDay * 7) / KCAL_PER_KG)} <small>kg</small>`;
+    const periodDeficit = bmr * n - total;
+    $("stats-period-lbl").textContent = `Expected ${word(periodDeficit)} over ${n} day${n === 1 ? "" : "s"}`;
+    $("stats-period-loss").innerHTML = `${fmtKg(periodDeficit / KCAL_PER_KG)} <small>kg</small>`;
+    note = `${fmt(Math.abs(perDay))} kcal/day ${perDay >= 0 ? "below" : "above"} BMR. Uses BMR only (no activity) and ${KCAL_PER_KG.toLocaleString()} kcal per kg.`;
+  }
+  $("stats-note").textContent = note;
+}
+
+$("open-stats").onclick = () => {
+  $("stats-bmr").value = settings.bmr || "";
+  if (!$("stats-from").value) $("stats-from").value = shiftKey(toKey(new Date()), -29);
+  if (!$("stats-to").value) $("stats-to").value = toKey(new Date());
+  renderStats();
+  $("stats-sheet").showModal();
+};
+
+$("stats-period").onclick = (e) => {
+  const days = e.target.closest("[data-days]")?.dataset.days;
+  if (days) { settings.statsDays = days; renderStats(); }
+};
+$("stats-from").onchange = $("stats-to").onchange = renderStats;
+$("stats-bmr").oninput = () => {
+  settings.bmr = Math.max(0, Math.round(Number($("stats-bmr").value) || 0));
+  renderStats();
 };
 
 // ---------- settings ----------

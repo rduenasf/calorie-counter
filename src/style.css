@@ -62,6 +62,8 @@ button { touch-action: manipulation; }
   max-width: 640px; margin: 0 auto;
 }
 
+.top-btns { display: flex; gap: 4px; }
+
 .date-nav { display: flex; align-items: center; gap: 4px; }
 
 .date-label {
@@ -75,6 +77,7 @@ button { touch-action: manipulation; }
   font-size: 1.4rem; line-height: 1; color: var(--muted);
 }
 .icon-btn:active { background: var(--surface-2); }
+.icon-btn svg { display: block; margin: auto; }
 
 /* ---------- summary ---------- */
 
@@ -137,6 +140,23 @@ button { touch-action: manipulation; }
 
 .week-tip { margin: 8px 0 0; font-size: 0.88rem; color: var(--muted); }
 .day-invalid { margin: 8px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+/* ---------- averages ---------- */
+
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip {
+  border: 1px solid var(--border); background: var(--surface); border-radius: 99px;
+  padding: 6px 12px; font-size: 0.9rem; font-weight: 600; color: var(--muted); cursor: pointer;
+}
+.chip.active { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+#stats-custom[hidden] { display: none; }
+.stats-range { margin: 0; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stats-grid[hidden] { display: none; }
+.stat { display: grid; gap: 2px; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.stat-lbl { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.stat-val { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-val small { font-size: 0.85rem; font-weight: 500; color: var(--muted); }
 
 /* ---------- entries ---------- */
 
