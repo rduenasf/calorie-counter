@@ -609,7 +609,7 @@ async function renderStats() {
 }
 
 $("open-stats").onclick = () => {
-  $("stats-bmr").value = settings.bmr || "";
+  $("stats-bmr").value = settings.bmr ? settings.bmr.toLocaleString() : "";
   const yesterday = shiftKey(toKey(new Date()), -1);
   if (!$("stats-from").value) $("stats-from").value = shiftKey(yesterday, -29);
   if (!$("stats-to").value) $("stats-to").value = yesterday;
@@ -622,8 +622,17 @@ $("stats-period").onclick = (e) => {
   if (days) { settings.statsDays = days; renderStats(); }
 };
 $("stats-from").onchange = $("stats-to").onchange = renderStats;
+// A text field (number fields can't show separators): keep digits only, show them with
+// thousand separators, and keep the caret after the same digit.
 $("stats-bmr").oninput = () => {
-  settings.bmr = Math.max(0, Math.round(Number($("stats-bmr").value) || 0));
+  const el = $("stats-bmr");
+  const digitsBefore = el.value.slice(0, el.selectionStart).replace(/\D/g, "").length;
+  const bmr = Number(el.value.replace(/\D/g, "").slice(0, 5)) || 0;
+  settings.bmr = bmr;
+  el.value = bmr ? bmr.toLocaleString() : "";
+  let pos = 0;
+  for (let seen = 0; pos < el.value.length && seen < digitsBefore; pos++) if (/\d/.test(el.value[pos])) seen++;
+  el.setSelectionRange(pos, pos);
   renderStats();
 };
 
